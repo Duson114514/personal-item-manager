@@ -1,0 +1,18 @@
+# 个人数据
+data/
+uploads/
+backups/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 构建产物
+build/
+dist/
+*.spec
+
+# IDE
+.idea/
+.vscode/
+.claude/

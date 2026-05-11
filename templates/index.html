@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>私人物品管理</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#333;min-height:100vh}
+.header{background:#1a1a2e;color:#fff;padding:0 24px;display:flex;align-items:center;height:52px}
+.header .logo{font-size:17px;font-weight:bold;letter-spacing:1px}
+.header .logo span{font-size:12px;font-weight:normal;opacity:.5;margin-left:8px}
+.tab-nav{display:flex;margin-left:36px;height:100%}
+.tab-nav button{padding:0 22px;border:none;background:transparent;color:rgba(255,255,255,.55);font-size:13px;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab-nav button:hover{color:#fff}
+.tab-nav button.active{color:#fff;border-bottom-color:#fff;font-weight:bold}
+.tab-page{display:none}
+.tab-page.active{display:block}
+
+/* 首页 */
+.home-wrap{padding:24px;max-width:1100px;margin:0 auto}
+.cards-row{display:flex;gap:16px;margin-bottom:24px}
+.stat-card{flex:1;background:#fff;border-radius:10px;padding:22px 24px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;align-items:center;gap:16px}
+.stat-card .icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.stat-card .info .val{font-size:26px;font-weight:bold}
+.stat-card .info .lbl{font-size:12px;color:#888;margin-top:2px}
+.icon-assets{background:#e8f5e9;color:#2e7d32}
+.icon-daily{background:#e3f2fd;color:#1565c0}
+.table-wrap{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);overflow:hidden}
+.table-wrap h3{padding:16px 20px;font-size:15px;border-bottom:1px solid #f0f0f0}
+.table-wrap table{width:100%;border-collapse:collapse;font-size:13px}
+.table-wrap th{background:#fafafa;padding:10px 16px;text-align:left;border-bottom:2px solid #eee;font-size:12px;color:#888}
+.table-wrap td{padding:10px 16px;border-bottom:1px solid #f5f5f5}
+.table-wrap tr:hover{background:#fafafa}
+.cost-high{color:#e74c3c;font-weight:bold}
+.cost-mid{color:#e67e22}
+.cost-low{color:#27ae60}
+.empty{text-align:center;padding:48px;color:#bbb}
+
+/* 首页分类卡片 */
+.cat-section{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);margin-bottom:14px;overflow:hidden}
+.cat-header{display:flex;align-items:center;padding:14px 20px;background:#fafafa;border-bottom:1px solid #f0f0f0;gap:12px}
+.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cat-name{font-size:15px;font-weight:bold}
+.cat-meta{font-size:12px;color:#888;margin-left:auto;white-space:nowrap}
+.cat-meta span{margin-left:16px}
+.cat-table{width:100%;border-collapse:collapse;font-size:13px}
+.cat-table th{background:#fafafa;padding:8px 16px;text-align:left;border-bottom:2px solid #eee;font-size:11px;color:#888}
+.cat-table td{padding:8px 16px;border-bottom:1px solid #f5f5f5}
+.cat-table tr:last-child td{border-bottom:none}
+.cat-table tr:hover{background:#fafafa}
+.cat-table tbody tr{cursor:pointer;transition:background .15s}
+.cat-table tbody tr:hover{background:#eef1f6}
+.cat-table .no-data-tr{cursor:default}
+.cat-table .no-data-tr:hover{background:transparent}
+
+/* 分类颜色 */
+.dot-电子产品{background:#3498db}
+.dot-衣物{background:#e74c3c}
+.dot-书籍{background:#2ecc71}
+.dot-证件{background:#f39c12}
+.dot-日用品{background:#1abc9c}
+.dot-收藏品{background:#9b59b6}
+.dot-房产{background:#e67e22}
+.dot-车辆{background:#2c3e50}
+.dot-未分类{background:#bbb}
+
+/* 仓库页 */
+.entry-wrap{display:flex;gap:16px;padding:16px;height:calc(100vh - 52px)}
+.form-panel{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);padding:20px;width:480px;overflow-y:auto}
+.list-panel{flex:1;background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);padding:20px;overflow-y:auto}
+h2{font-size:15px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #1a1a2e}
+.fs{margin-bottom:12px}
+.fs-title{font-size:12px;font-weight:bold;color:#555;margin-bottom:6px;padding-left:4px;border-left:3px solid #1a1a2e}
+.row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.f{flex:1;min-width:100px}
+.f label{display:block;font-size:11px;color:#777;margin-bottom:2px}
+.f input,.f select,.f textarea{width:100%;padding:5px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:#1a1a2e}
+.f textarea{resize:vertical}
+.f .req::after{content:" *";color:#e74c3c}
+.btn-row{display:flex;gap:8px;margin-top:12px}
+.btn{padding:7px 18px;border:none;border-radius:4px;font-size:12px;cursor:pointer;transition:opacity .2s}
+.btn:hover{opacity:.8}
+.btn-primary{background:#1a1a2e;color:#fff}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-outline{background:transparent;color:#1a1a2e;border:1px solid #1a1a2e}
+.btn-sm{padding:4px 10px;font-size:11px}
+.tags-group{display:flex;flex-wrap:wrap;gap:4px}
+.tags-group label{display:flex;align-items:center;gap:2px;font-size:11px;cursor:pointer;padding:2px 8px;border:1px solid #ddd;border-radius:10px}
+.tags-group label:has(input:checked){background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+.tags-group input{margin:0}
+.cover-preview{width:64px;height:64px;border:1px dashed #d9d9d9;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.cover-preview img{max-width:100%;max-height:100%;object-fit:cover}
+.cover-preview .ph{font-size:18px;color:#ccc}
+.toolbar{display:flex;gap:8px;margin-bottom:12px}
+.toolbar input,.toolbar select{padding:5px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px}
+.toolbar input{width:180px}
+.status-badge{padding:2px 8px;border-radius:10px;font-size:10px}
+.status-在用{background:#e6f7e6;color:#389e0d}
+.status-闲置{background:#fff7e6;color:#d48806}
+.status-已借出{background:#e6f0ff;color:#1677ff}
+.status-已卖出{background:#ffe6e6;color:#cf1322}
+.status-已丢弃{background:#f5f5f5;color:#999}
+.status-已捐赠{background:#f0e6ff;color:#722ed1}
+
+/* 心愿单 */
+.wish-wrap{padding:24px;max-width:1100px;margin:0 auto;display:flex;gap:16px;height:calc(100vh - 100px)}
+.wish-form{width:420px;background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);padding:20px;overflow-y:auto}
+.wish-list{flex:1;overflow-y:auto}
+.wish-card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);padding:16px 20px;margin-bottom:10px;display:flex;align-items:center;gap:16px;transition:transform .15s}
+.wish-card:hover{transform:translateY(-1px);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.wish-card .prio-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.prio-高{background:#e74c3c}
+.prio-中{background:#e67e22}
+.prio-低{background:#3498db}
+.wish-card .wish-info{flex:1;min-width:0}
+.wish-card .wish-name{font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wish-card .wish-meta{font-size:11px;color:#888;margin-top:3px}
+.wish-card .wish-price{font-weight:bold;font-size:16px;color:#e74c3c;white-space:nowrap}
+.wish-card .wish-actions{display:flex;gap:6px}
+.status-want{background:#fff7e6;color:#d48806;padding:2px 8px;border-radius:8px;font-size:10px}
+.status-bought{background:#e6f7e6;color:#389e0d;padding:2px 8px;border-radius:8px;font-size:10px}
+
+/* 统计 */
+.stats-wrap{height:calc(100vh - 52px);overflow-y:auto;padding:16px}
+.chart-row{display:flex;gap:14px;margin-bottom:14px}
+.chart-box{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.04);padding:16px;flex:1}
+.chart-box h3{font-size:13px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #f0f0f0}
+.chart-inner{width:100%;height:300px}
+.chart-inner.tall{height:380px}
+
+/* modal */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:1000;justify-content:center;align-items:center}
+.modal-body{background:#fff;border-radius:10px;width:500px;max-height:85vh;overflow-y:auto;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.modal-body h2{margin:0 0 14px;padding-bottom:8px}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:6px;font-size:13px;z-index:9999;animation:toastIn .3s}
+.toast-success{background:#f6ffed;border:1px solid#b7eb8f;color:#389e0d}
+.toast-error{background:#fff2f0;border:1px solid#ffccc7;color:#cf1322}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%)translateY(-10px)}to{opacity:1;transform:translateX(-50%)translateY(0)}}
+@media(max-width:1100px){.entry-wrap,.wish-wrap{flex-direction:column}.form-panel,.wish-form{width:100%}.chart-row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">私人物品管理<span>PIM</span></div>
+  <div class="tab-nav">
+    <button class="active" data-tab="tab-home">首页</button>
+    <button data-tab="tab-entry">仓库</button>
+    <button data-tab="tab-wish">心愿单</button>
+    <button data-tab="tab-stats">统计</button>
+  </div>
+</div>
+
+<!-- ===== 首页 ===== -->
+<div class="tab-page active" id="tab-home">
+<div class="home-wrap">
+  <div class="cards-row">
+    <div class="stat-card"><div class="icon icon-assets">&#128176;</div><div class="info"><div class="val" id="home-total-assets">¥0</div><div class="lbl">总资产（购买价合计）</div></div></div>
+    <div class="stat-card"><div class="icon icon-daily">&#9200;</div><div class="info"><div class="val" id="home-avg-daily">¥0</div><div class="lbl">总日均使用成本</div></div></div>
+  </div>
+  <div id="homeToolbar" style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="homeSelectAll" checked onchange="homeToggleAll(this)"> 全选</label>
+    <input type="text" id="homeSearch" placeholder="搜索物品..." style="padding:5px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;width:160px" oninput="homeFilter()">
+    <select id="homeStatusFilter" style="padding:5px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px" onchange="homeFilter()">
+      <option value="">全部状态</option><option value="在用">在用</option><option value="闲置">闲置</option>
+      <option value="已卖出">已卖出</option><option value="已借出">已借出</option>
+    </select>
+    <span id="homeFilterInfo" style="font-size:11px;color:#888;margin-left:auto"></span>
+  </div>
+  <div id="categorySections" style="margin-top:8px">
+    <div class="empty">加载中...</div>
+  </div>
+</div>
+</div>
+
+<!-- ===== 仓库 ===== -->
+<div class="tab-page" id="tab-entry">
+<div class="entry-wrap">
+  <div class="form-panel" id="formPanel">
+    <h2 id="formTitle">仓库物品</h2>
+    <form id="itemForm" enctype="multipart/form-data">
+      <input type="hidden" name="id" id="item-id">
+      <div class="fs"><div class="fs-title">基本信息</div>
+        <div class="row">
+          <div class="f" style="flex:1"><label class="req">物品名称</label><input type="text" name="name" required placeholder="如 iPhone 15 Pro"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label>品牌</label><input type="text" name="brand" placeholder="如 Apple"></div>
+        </div>
+      </div>
+      <div class="fs"><div class="fs-title">分类与位置</div>
+        <div class="row">
+          <div class="f"><label>分类</label><select name="category_id" id="catSel"><option value="">-- 请选择 --</option></select></div>
+          <div class="f"><label>子分类</label><select name="sub_category_id" id="subCatSel" disabled><option value="">-- 无 --</option></select></div>
+        </div>
+        <div class="row"><div class="f"><label>省份</label><select id="provSel"><option value="">-- 请选择 --</option></select></div>
+          <div class="f"><label>城市</label><select id="citySel" disabled><option value="">-- 请选择 --</option></select></div>
+        </div>
+      </div>
+      <div class="fs"><div class="fs-title">状态</div>
+        <div class="row">
+          <div class="f"><label>使用状态</label><select name="status">
+            <option value="在用">在用</option><option value="闲置">闲置</option><option value="已借出">已借出</option>
+            <option value="已卖出">已卖出</option><option value="已丢弃">已丢弃</option><option value="已捐赠">已捐赠</option>
+          </select></div>
+          <div class="f"><label>成色</label><select name="item_condition"><option value="良好">良好</option><option value="全新">全新</option><option value="一般">一般</option><option value="损坏">损坏</option></select></div>
+        </div>
+      </div>
+      <div class="fs"><div class="fs-title">购买信息</div>
+        <div class="row">
+          <div class="f"><label>购买日期</label><input type="date" name="purchase_date"></div>
+          <div class="f"><label>购买价格 (元)</label><input type="number" name="purchase_price" step="0.01" min="0" placeholder="0.00"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label>当前估值 (元)</label><input type="number" name="current_value" step="0.01" min="0" placeholder="0.00"></div>
+          <div class="f"><label>卖出价格 (元)</label><input type="number" name="sold_price" step="0.01" min="0" placeholder="出二手价格"></div>
+          <div class="f"><label>购买渠道</label><input type="text" name="purchase_from" placeholder="如 京东自营"></div>
+        </div>
+        <div class="row"><div class="f"><label>保修到期日</label><input type="date" name="warranty_until"></div></div>
+      </div>
+<div class="fs"><div class="fs-title">封面图片</div>
+        <div class="cover-preview" id="coverPreview" onclick="document.getElementById('coverInput').click()"><span class="ph">+</span></div>
+        <input type="file" id="coverInput" name="cover_image" accept="image/*" style="display:none">
+        <div style="font-size:10px;color:#999;margin-top:2px">点击上传</div>
+      </div>
+      <div class="fs"><div class="fs-title">备注</div><textarea name="description" rows="2" style="width:100%" placeholder="特别说明..."></textarea></div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">提交保存</button>
+        <button type="button" class="btn btn-outline" id="cancelEditBtn" style="display:none" onclick="cancelEdit()">取消编辑</button>
+        <button type="reset" class="btn btn-outline" id="resetFormBtn">清空</button>
+      </div>
+    </form>
+  </div>
+  <div class="list-panel">
+    <h2>我的物品</h2>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="搜索名称/品牌...">
+      <select id="statusFilter">
+        <option value="">全部状态</option><option value="在用">在用</option><option value="闲置">闲置</option>
+        <option value="已借出">已借出</option><option value="已卖出">已卖出</option>
+        <option value="已丢弃">已丢弃</option><option value="已捐赠">已捐赠</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="loadItems()">刷新</button>
+      <button class="btn btn-danger btn-sm" onclick="batchDelete()" id="batchDeleteBtn" style="display:none">批量删除</button>
+      <label style="font-size:11px;cursor:pointer;display:none;margin-left:8px" id="selectAllLabel"><input type="checkbox" onchange="toggleSelectAll(this)"> 全选</label>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th style="width:28px"><input type="checkbox" onchange="toggleSelectAll(this)" id="headerCheckbox"></th><th>图片</th><th>名称</th><th>分类</th><th>状态</th><th>价格</th><th>购买日</th><th style="width:70px">操作</th></tr></thead>
+      <tbody id="itemTableBody"><tr><td colspan="8" class="empty">暂无数据</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== 心愿单 ===== -->
+<div class="tab-page" id="tab-wish">
+<div class="wish-wrap">
+  <div class="wish-form">
+    <h2 id="wishFormTitle">添加心愿</h2>
+    <form id="wishForm" onsubmit="submitWish(event)">
+      <input type="hidden" name="wish_id" id="wish-id">
+      <div class="fs"><div class="fs-title">物品信息</div>
+        <div class="row">
+          <div class="f"><label class="req">物品名称</label><input type="text" name="wish_name" id="wish-name" required></div>
+        </div>
+        <div class="row">
+          <div class="f"><label>品牌</label><input type="text" name="wish_brand" id="wish-brand"></div>
+          <div class="f"><label>型号</label><input type="text" name="wish_model" id="wish-model"></div>
+        </div>
+      </div>
+      <div class="fs"><div class="fs-title">设置</div>
+        <div class="row">
+          <div class="f"><label>预估价格 (元)</label><input type="number" name="wish_price" id="wish-price" step="0.01" min="0"></div>
+          <div class="f"><label>优先度</label><select name="wish_priority" id="wish-priority"><option value="中">中</option><option value="高">高</option><option value="低">低</option></select></div>
+        </div>
+        <div class="row">
+          <div class="f"><label>分类</label><select name="wish_category" id="wish-category"><option value="">-- 请选择 --</option></select></div>
+          <div class="f"><label>状态</label><select name="wish_status" id="wish-status"><option value="想要">想要</option><option value="已购买">已购买</option></select></div>
+        </div>
+      </div>
+      <div class="fs"><div class="fs-title">其他</div>
+        <div class="row"><div class="f"><label>购买链接</label><input type="url" name="wish_url" id="wish-url" placeholder="https://..."></div></div>
+        <div class="row"><div class="f"><label>备注</label><textarea name="wish_note" id="wish-note" rows="2" style="width:100%"></textarea></div></div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">保存</button>
+        <button type="button" class="btn btn-outline cancel-wish-btn" onclick="cancelWishEdit()" style="display:none">取消</button>
+      </div>
+    </form>
+  </div>
+  <div class="wish-list" id="wishList"></div>
+</div>
+</div>
+
+<!-- ===== 统计 ===== -->
+<div class="tab-page" id="tab-stats">
+<div class="stats-wrap">
+  <div class="cards-row" style="margin-bottom:14px">
+    <div class="stat-card"><div class="icon icon-assets">&#128176;</div><div class="info"><div class="val" id="card-items">0</div><div class="lbl">物品总数</div></div></div>
+    <div class="stat-card"><div class="icon icon-assets" style="background:#e8f5e9;color:#2e7d32">&#128176;</div><div class="info"><div class="val" id="card-spent">¥0</div><div class="lbl">购入金额</div></div></div>
+    <div class="stat-card"><div class="icon" style="background:#fff3e0;color:#e65100">&#128178;</div><div class="info"><div class="val" id="card-value">¥0</div><div class="lbl">卖出金额</div></div></div>
+    <div class="stat-card"><div class="icon" style="background:#fce4ec;color:#c62828">&#128200;</div><div class="info"><div class="val" id="card-depr">¥0</div><div class="lbl">总日均成本</div></div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-box"><h3>分类支出分布</h3><div class="chart-inner" id="ch-pie"></div></div>
+    <div class="chart-box"><h3>月度支出趋势</h3><div class="chart-inner" id="ch-bar"></div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-box"><h3>物品使用年限</h3><div class="chart-inner" id="ch-usage"></div></div>
+    <div class="chart-box"><h3>折旧率分析</h3><div class="chart-inner" id="ch-scatter"></div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-box"><h3>每日使用成本</h3><div class="chart-inner tall" id="ch-daily"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== 日均成本曲线弹窗 ===== -->
+<div class="modal" id="curveModal" onclick="if(event.target===this)closeCurve()">
+  <div class="modal-body" style="width:750px">
+    <h2 id="curveTitle">日均成本变化曲线</h2>
+    <div class="chart-inner" id="ch-curve" style="height:360px"></div>
+    <div style="font-size:12px;color:#888;margin:8px 0">
+      <span class="status-badge status-在用">实际</span> 实线为已发生数据
+      <span style="display:inline-block;width:12px;height:2px;background:transparent;border-top:2px dashed #e67e22;vertical-align:middle;margin:0 4px"></span> 虚线为未来预测
+    </div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeCurve()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 购买心愿弹窗 ===== -->
+<div class="modal" id="buyModal" onclick="if(event.target===this)closeBuyModal()">
+  <div class="modal-body">
+    <h2 id="buyTitle">确认购买</h2>
+    <div style="margin-bottom:12px;font-size:13px" id="buyInfo"></div>
+    <div class="f" style="margin-bottom:12px"><label>购买日期</label><input type="date" id="buyDate"></div>
+    <div class="f" style="margin-bottom:12px"><label>购买价格 (元)</label><input type="number" id="buyPrice" step="0.01" min="0" placeholder="留空则使用预估价格"></div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeBuyModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmBuy()">确认购买</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 使用年限详情弹窗 ===== -->
+<div class="modal" id="usageModal" onclick="if(event.target===this)closeUsageModal()">
+  <div class="modal-body" style="width:600px">
+    <h2 id="usageTitle">使用年限详情</h2>
+    <div class="chart-inner" id="ch-usage-detail"></div>
+    <div id="usageDetail" style="margin-top:10px"></div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeUsageModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 日均成本详情弹窗 ===== -->
+<div class="modal" id="dailyModal" onclick="if(event.target===this)closeDailyModal()">
+  <div class="modal-body" style="width:600px">
+    <h2 id="dailyTitle">日均成本详情</h2>
+    <div class="chart-inner" id="ch-daily-detail"></div>
+    <div id="dailyDetail" style="margin-top:10px"></div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeDailyModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 心跳（自动退出用） ====================
+setInterval(()=>{fetch('/api/ping').catch(()=>{})},5000);
+
+// ==================== Tab ====================
+let charts={},homeData=[],curveChart=null;
+document.querySelectorAll('.tab-nav button').forEach(b=>{
+  b.addEventListener('click',function(){
+    document.querySelectorAll('.tab-nav button').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+    let t=document.getElementById(this.dataset.tab);t.classList.add('active');
+    if(this.dataset.tab==='tab-home')loadHome();
+    if(this.dataset.tab==='tab-entry')loadItems();
+    if(this.dataset.tab==='tab-wish')loadWishlist();
+    if(this.dataset.tab==='tab-stats'){
+      if(!charts.pie){charts.pie=echarts.init(document.getElementById('ch-pie'));charts.bar=echarts.init(document.getElementById('ch-bar'));charts.usage=echarts.init(document.getElementById('ch-usage'));charts.scatter=echarts.init(document.getElementById('ch-scatter'));charts.daily=echarts.init(document.getElementById('ch-daily'))}
+      loadStats();setTimeout(()=>Object.values(charts).forEach(c=>c&&c.resize()),200);
+    }
+  });
+});
+
+// ==================== 首页 ====================
+let homeChecked=new Set();
+
+async function loadHome(){
+  let[dc,ov]=await Promise.all([fetch('/api/stats/daily-cost').then(r=>r.json()),fetch('/api/stats/overview').then(r=>r.json())]);
+  let ctn=document.getElementById('categorySections');
+  let tb=document.getElementById('homeToolbar');
+  if(!dc.length){
+    document.getElementById('home-total-assets').textContent=fmtY(ov.total_spent);
+    document.getElementById('home-avg-daily').textContent='¥0.00';
+    ctn.innerHTML='<div class="empty">暂无数据</div>';
+    tb.style.display='none';return
+  }
+  tb.style.display='';
+  // 给每个 item 分配全局索引，默认全选
+  let idx=0;homeData=[];
+  dc.forEach(i=>{i._idx=idx++;homeData.push(i)});
+  homeChecked=new Set(homeData.map(i=>i._idx));
+  homeRender();
+  homeUpdateStats();
+}
+
+function homeRender(){
+  let visible=homeData.filter(i=>homeChecked.has(i._idx));
+  let ctn=document.getElementById('categorySections');
+  document.getElementById('homeFilterInfo').textContent=`显示 ${visible.length}/${homeData.length} 件`;
+  document.getElementById('homeSelectAll').checked=homeChecked.size>=homeData.length&&homeData.length>0;
+  if(!visible.length){ctn.innerHTML='<div class="empty">没有匹配的物品</div>';return}
+  // 查找根分类（处理子分类 → 父分类映射）
+  let catMap={}; // category_id -> root category name
+  function buildCatMap(nodes,parentName){
+    nodes.forEach(n=>{
+      if(!n.parent_id)parentName=n.name;
+      catMap[n.id]=parentName;
+      if(n.children)buildCatMap(n.children,parentName);
+    });
+  }
+  buildCatMap(allCategories,'');
+  // 按根分类分组
+  let groups={};
+  visible.forEach(i=>{
+    let root=catMap[i.category_id]||'未分类';
+    if(!groups[root])groups[root]=[];
+    groups[root].push(i);
+  });
+  let cats=Object.keys(groups).sort((a,b)=>{
+    let sa=groups[a].reduce((s,i)=>s+i.purchase_price,0);
+    let sb=groups[b].reduce((s,i)=>s+i.purchase_price,0);
+    return sb-sa;
+  });
+  let colors=['电子','衣物','书籍','证件','日用','收藏','房产','车辆'];
+  ctn.innerHTML=cats.map(cat=>{
+    let items=groups[cat].sort((a,b)=>b.daily_cost-a.daily_cost);
+    let catSpent=items.reduce((s,i)=>s+i.purchase_price,0);
+    let catDaily=items.reduce((s,i)=>s+i.daily_cost,0);
+    let dotClass=colors.find(k=>cat.includes(k))?('dot-'+colors.find(k=>cat.includes(k))):'dot-未分类';
+    return `<div class="cat-section">
+      <div class="cat-header">
+        <div class="cat-dot ${dotClass}"></div>
+        <span class="cat-name">${esc(cat)}</span>
+        <div class="cat-meta"><span>${items.length}件</span><span>总价 ¥${catSpent.toLocaleString()}</span><span>日均 ¥${catDaily.toFixed(2)}/天</span></div>
+      </div>
+      <table class="cat-table"><thead><tr><th style="width:32px"></th><th>物品</th><th>购买价</th><th>日均成本</th><th>已用天数</th><th>状态</th></tr></thead>
+      <tbody>${items.map(i=>`<tr>
+        <td onclick="event.stopPropagation()"><input type="checkbox" ${homeChecked.has(i._idx)?'checked':''} onchange="homeToggleItem(this,${i._idx})"></td>
+        <td onclick="showDailyCurve(${i._idx})" style="cursor:pointer"><strong>${esc(i.name)}</strong>${i.brand?'<br><span style="font-size:10px;color:#999">'+esc(i.brand)+'</span>':''}</td>
+        <td onclick="showDailyCurve(${i._idx})" style="cursor:pointer">¥${Number(i.purchase_price).toLocaleString()}</td>
+        <td onclick="showDailyCurve(${i._idx})" style="cursor:pointer" class="${i.daily_cost>50?'cost-high':i.daily_cost>10?'cost-mid':'cost-low'}">¥${i.daily_cost}/天</td>
+        <td onclick="showDailyCurve(${i._idx})" style="cursor:pointer">${i.days_used}天</td>
+        <td onclick="showDailyCurve(${i._idx})" style="cursor:pointer">${i.status==='已卖出'?'<span class="status-badge status-已卖出">已卖出</span>':i.status==='闲置'?'<span class="status-badge status-闲置">闲置</span>':'<span class="status-badge status-在用">在用</span>'}</td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+  }).join('');
+}
+
+function homeToggleAll(cb){
+  if(cb.checked)homeData.forEach(i=>homeChecked.add(i._idx));
+  else homeChecked.clear();
+  homeRender();
+  homeUpdateStats();
+}
+
+function homeFilter(){
+  let kw=document.getElementById('homeSearch').value.toLowerCase();
+  let st=document.getElementById('homeStatusFilter').value;
+  homeData.forEach(i=>{
+    let match=true;
+    if(kw&&!(i.name||'').toLowerCase().includes(kw)&&!(i.brand||'').toLowerCase().includes(kw))match=false;
+    if(st&&i.status!==st)match=false;
+    if(match)homeChecked.add(i._idx);else homeChecked.delete(i._idx);
+  });
+  homeRender();
+  homeUpdateStats();
+}
+
+function homeToggleItem(cb,idx){
+  if(cb.checked)homeChecked.add(idx);else homeChecked.delete(idx);
+  document.getElementById('homeSelectAll').checked=homeChecked.size>=homeData.length;
+  homeUpdateStats();
+}
+
+function homeUpdateStats(){
+  let checked=homeData.filter(i=>homeChecked.has(i._idx));
+  let totalSpent=checked.reduce((s,i)=>s+i.purchase_price,0);
+  let totalDaily=checked.reduce((s,i)=>s+i.daily_cost,0);
+  document.getElementById('home-total-assets').textContent=fmtY(totalSpent);
+  document.getElementById('home-avg-daily').textContent='¥'+totalDaily.toFixed(2);
+}
+
+// ==================== 日均成本曲线 ====================
+function showDailyCurve(idx){
+  let item=homeData[idx];if(!item||!item.purchase_date||!item.purchase_price)return;
+  let pp=Number(item.purchase_price),today=new Date();
+  // 用本地时间解析购买日期，避免 UTC vs 本地时区偏差
+  let parts=item.purchase_date.split('-');
+  let buyDate=new Date(+parts[0],+parts[1]-1,+parts[2]);
+  let buyTs=buyDate.getTime(),todayTs=today.getTime();
+  let oneDay=86400000;
+  // 计算过去和未来的数据点（按月采样）
+  let past=[],future=[];
+  let maxDays=Math.max(365*3,Math.ceil((todayTs-buyTs)/oneDay)+365); // 至少3年跨度
+  let step=30; // 每30天一个采样点
+  for(let d=step;d<=maxDays;d+=step){
+    let date=new Date(buyTs+d*oneDay),daily=pp/d;
+    // 用本地时间生成标签，避免 toISOString 的 UTC 偏移
+    let label=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+    // 区分实际(today及之前)与预测(today之后)
+    if(date<=today){
+      past.push({date:label,days:d,daily:Math.round(daily*100)/100});
+    } else {
+      future.push({date:label,days:d,daily:Math.round(daily*100)/100});
+    }
+  }
+  // 今日
+  let todayDays=Math.max(Math.ceil((todayTs-buyTs)/oneDay)+1,1);
+  let todayPt={date:today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0'),days:todayDays,daily:Math.round(pp/todayDays*100)/100};
+
+  document.getElementById('curveTitle').textContent=`${item.name} - 日均成本变化曲线`;
+  document.getElementById('curveModal').style.display='flex';
+
+  if(!curveChart){
+    curveChart=echarts.init(document.getElementById('ch-curve'));
+  }
+
+  let allDays=past.map(p=>p.days);
+  allDays.push(todayPt.days);
+  future.forEach(f=>allDays.push(f.days));
+  let allDates=past.map(p=>p.date);
+  allDates.push(todayPt.date);
+  future.forEach(f=>allDates.push(f.date));
+  let allDaily=past.map(p=>p.daily);
+  allDaily.push(todayPt.daily);
+  future.forEach(f=>allDaily.push(f.daily));
+
+  // 找到"今天"在合并数组中的索引
+  let todayIdx=past.length;
+
+  curveChart.setOption({
+    tooltip:{trigger:'axis',formatter:ps=>{
+      let p=ps[0];let isFuture=p.dataIndex>todayIdx;
+      return `${p.axisValue}<br/>使用 ${allDays[p.dataIndex]} 天<br/>日均成本: <b>¥${allDaily[p.dataIndex]}/天</b>${isFuture?' <span style="color:#e67e22">(预测)</span>':''}${p.dataIndex===todayIdx?' <span style="color:#3498db">← 今天</span>':''}`;
+    }},
+    grid:{left:'5%',right:'5%',top:'8%',bottom:'3%',containLabel:true},
+    xAxis:{type:'category',data:allDates,axisLabel:{rotate:45,fontSize:10,interval:'auto'}},
+    yAxis:{type:'value',name:'元/天',axisLabel:{fontSize:10}},
+    series:[
+      {name:'实际',type:'line',data:allDaily.map((v,i)=>i<=todayIdx?v:null),smooth:true,lineStyle:{color:'#3498db',width:2},itemStyle:{color:'#3498db'},symbol:'circle',symbolSize:4,markPoint:{data:[{name:'今天',coord:[todayIdx,allDaily[todayIdx]],symbol:'pin',symbolSize:35,itemStyle:{color:'#e74c3c'},label:{formatter:'今天\n¥{c}/天',fontSize:10}}]}},
+      {name:'预测',type:'line',data:allDaily.map((v,i)=>i>=todayIdx?v:null),smooth:true,lineStyle:{color:'#e67e22',width:2,type:'dashed'},itemStyle:{color:'#e67e22'},symbol:'emptyCircle',symbolSize:4},
+    ]
+  });
+  setTimeout(()=>curveChart&&curveChart.resize(),200);
+}
+
+function closeCurve(){
+  document.getElementById('curveModal').style.display='none';
+}
+
+// ==================== 仓库 ====================
+let allCategories=[],allLocations=[];
+async function init(){
+  await Promise.all([loadCats(),loadLocs(),loadItems()]);
+  loadHome();
+  document.getElementById('searchInput').addEventListener('input',loadItems);
+  document.getElementById('statusFilter').addEventListener('change',loadItems);
+  document.getElementById('coverInput').addEventListener('change',previewCover);
+  document.getElementById('itemForm').addEventListener('submit',submitItem);
+  document.getElementById('itemForm').addEventListener('reset',cancelEdit);
+  // Charts will be initialized on first stats tab open
+  window.addEventListener('resize',()=>{Object.values(charts).forEach(c=>c&&c.resize());if(curveChart)curveChart.resize()});
+}
+init();
+
+async function loadCats(){
+  let res=await fetch('/api/categories');allCategories=await res.json();
+  let sel=document.getElementById('catSel');
+  allCategories.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+  sel.addEventListener('change',function(){
+    let id=parseInt(this.value),sub=document.getElementById('subCatSel');
+    let cat=allCategories.find(c=>c.id===id);
+    sub.innerHTML='<option value="">-- 无 --</option>';
+    if(cat&&cat.children.length>0){sub.disabled=false;cat.children.forEach(c=>sub.innerHTML+=`<option value="${c.id}">${c.name}</option>`)}
+    else{sub.disabled=true}
+  });
+  // wishlist category
+  let ws=document.getElementById('wish-category');ws.innerHTML='<option value="">-- 请选择 --</option>';
+  allCategories.forEach(c=>ws.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+}
+async function loadLocs(){
+  let res=await fetch('/api/locations');allLocations=await res.json();
+  let provSel=document.getElementById('provSel'),citySel=document.getElementById('citySel');
+  allLocations.forEach(l=>{if(!l.parent_id)provSel.innerHTML+=`<option value="${l.id}">${l.name}</option>`});
+  provSel.addEventListener('change',function(){
+    citySel.innerHTML='<option value="">-- 请选择 --</option>';citySel.disabled=true;
+    let id=parseInt(this.value);if(!id)return
+    citySel.disabled=false;
+    let prov=allLocations.find(l=>l.id===id);
+    if(prov&&prov.children)prov.children.forEach(c=>citySel.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+  });
+}
+function previewCover(){
+  let f=this.files[0],p=document.getElementById('coverPreview');
+  if(f){let r=new FileReader();r.onload=e=>p.innerHTML=`<img src="${e.target.result}">`;r.readAsDataURL(f)}
+  else p.innerHTML='<span class="ph">+</span>';
+}
+async function submitItem(e){
+  e.preventDefault();
+  let form=document.getElementById('itemForm'),fd=new FormData(form);
+  let sub=document.getElementById('subCatSel').value;if(sub)fd.set('category_id',sub);
+  fd.delete('sub_category_id');
+  // 三级位置扁平化为 location_id
+  let prov=document.getElementById('provSel').value;
+  let city=document.getElementById('citySel').value;
+  if(city)fd.set('location_id',city);else if(prov)fd.set('location_id',prov);
+  if(!fd.get('cover_image').name)fd.delete('cover_image');
+  let id=fd.get('id'),method='POST',url='/api/items';
+  if(id){method='PUT';url=`/api/items/${id}`}
+  try{
+    let res=await fetch(url,{method,body:fd}),data=await res.json();
+    if(data.success){showToast(id?'修改成功':'添加成功','success');cancelEdit();loadItems()}
+    else showToast('错误: '+data.error,'error');
+  }catch(err){showToast('网络错误: '+err.message,'error')}
+}
+async function loadItems(){
+  let kw=document.getElementById('searchInput').value,st=document.getElementById('statusFilter').value;
+  let res=await fetch(`/api/items?keyword=${encodeURIComponent(kw)}&status=${encodeURIComponent(st)}`);
+  let items=await res.json(),tbody=document.getElementById('itemTableBody');
+  if(!items.length){tbody.innerHTML='<tr><td colspan="8" class="empty">暂无数据</td></tr>';return}
+  document.getElementById('batchDeleteBtn').style.display='';
+  document.getElementById('selectAllLabel').style.display='';
+  document.getElementById('headerCheckbox').checked=false;
+  tbody.innerHTML=items.map(i=>`<tr>
+    <td><input type="checkbox" value="${i.id}" class="item-checkbox" onchange="onCheckChange()"></td>
+    <td>${i.cover_image?`<img src="${i.cover_image}" style="width:30px;height:30px;object-fit:cover;border-radius:4px">`:'-'}</td>
+    <td><strong>${esc(i.name)}</strong>${i.brand?`<br><span style="font-size:10px;color:#999">${esc(i.brand)} ${esc(i.model||'')}</span>`:''}</td>
+    <td>${esc(i.category_name||'-')}</td>
+    <td><span class="status-badge status-${i.status}">${i.status}</span></td>
+    <td>${i.purchase_price?'¥'+Number(i.purchase_price).toLocaleString():'-'}${i.sold_price?'<br><span style="font-size:10px;color:#e74c3c">卖¥'+Number(i.sold_price).toLocaleString()+'</span>':''}</td>
+    <td>${i.purchase_date||'-'}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editItem(${i.id})">改</button> <button class="btn btn-danger btn-sm" onclick="deleteItem(${i.id})">删</button></td>
+  </tr>`).join('');
+}
+async function editItem(id){
+  let res=await fetch('/api/items/'+id),item=await res.json();
+  if(item.error){showToast(item.error,'error');return}
+  document.getElementById('formTitle').textContent='编辑物品';
+  let f=document.getElementById('itemForm');
+  f.querySelector('input[name="id"]').value=item.id;
+  f.querySelector('input[name="name"]').value=item.name||'';
+  f.querySelector('input[name="brand"]').value=item.brand||'';
+  f.querySelector('select[name="status"]').value=item.status||'在用';
+  f.querySelector('select[name="item_condition"]').value=item.item_condition||'良好';
+  f.querySelector('input[name="purchase_date"]').value=item.purchase_date||'';
+  f.querySelector('input[name="purchase_price"]').value=item.purchase_price||'';
+  f.querySelector('input[name="current_value"]').value=item.current_value||'';
+  f.querySelector('input[name="sold_price"]').value=item.sold_price||'';
+  f.querySelector('input[name="purchase_from"]').value=item.purchase_from||'';
+  f.querySelector('input[name="warranty_until"]').value=item.warranty_until||'';
+  f.querySelector('textarea[name="description"]').value=item.description||'';
+  let p=document.getElementById('coverPreview');if(item.cover_image)p.innerHTML=`<img src="${item.cover_image}">`;else p.innerHTML='<span class="ph">+</span>';
+  let catSel=document.getElementById('catSel'),subSel=document.getElementById('subCatSel');
+  if(item.category_id){
+    let parent=allCategories.find(c=>c.children.some(ch=>ch.id===item.category_id));
+    if(parent){catSel.value=parent.id;catSel.dispatchEvent(new Event('change'));setTimeout(()=>subSel.value=item.category_id,50)}
+    else catSel.value=item.category_id;
+  }else{catSel.value=''}
+  // 三级位置回填
+  let provSel=document.getElementById('provSel'),citySel=document.getElementById('citySel');
+  provSel.value='';citySel.innerHTML='<option value="">-- 请选择 --</option>';citySel.disabled=true;
+  if(item.location_id){
+    let path=findLocPath(item.location_id,allLocations);
+    if(path&&path.length>=1){
+      provSel.value=path[0];provSel.dispatchEvent(new Event('change'));
+      if(path.length>=2)setTimeout(()=>citySel.value=path[1],50);
+    }
+  }
+  // no tags
+  document.getElementById('cancelEditBtn').style.display='';
+  document.getElementById('resetFormBtn').style.display='none';
+  document.getElementById('formPanel').scrollTop=0;
+}
+function cancelEdit(){
+  document.getElementById('itemForm').reset();
+  document.getElementById('item-id').value='';
+  document.getElementById('formTitle').textContent='仓库物品';
+  document.getElementById('coverPreview').innerHTML='<span class="ph">+</span>';
+  document.getElementById('cancelEditBtn').style.display='none';
+  document.getElementById('resetFormBtn').style.display='';
+  document.getElementById('subCatSel').disabled=true;
+  document.getElementById('subCatSel').innerHTML='<option value="">-- 无子分类 --</option>';
+  document.getElementById('citySel').disabled=true;
+  document.getElementById('citySel').innerHTML='<option value="">-- 请选择 --</option>';
+}
+
+// ========== 删除 ==========
+function getSelectedIds(){return Array.from(document.querySelectorAll('.item-checkbox:checked')).map(c=>parseInt(c.value))}
+function toggleSelectAll(cb){document.querySelectorAll('.item-checkbox').forEach(c=>c.checked=cb.checked)}
+function onCheckChange(){let ids=getSelectedIds();document.getElementById('batchDeleteBtn').textContent=ids.length?`批量删除(${ids.length})`:'批量删除'}
+async function deleteItem(id){
+  let name=document.querySelector(`input[value="${id}"]`).closest('tr').querySelector('strong').textContent;
+  if(!confirm(`确定删除「${name}」?`))return;
+  let res=await fetch(`/api/items/${id}`,{method:'DELETE'}),data=await res.json();
+  if(data.success){showToast('已删除','success');loadItems()}else showToast(data.error,'error');
+}
+async function batchDelete(){
+  let ids=getSelectedIds();if(!ids.length){showToast('请勾选物品','error');return}
+  if(!confirm(`确定删除 ${ids.length} 件物品?`))return;
+  let res=await fetch('/api/items/batch-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+  let data=await res.json();
+  if(data.success){showToast(`已删除 ${data.deleted} 件`,'success');loadItems()}else showToast(data.error,'error');
+}
+
+// ==================== 心愿单 ====================
+async function loadWishlist(){
+  let res=await fetch('/api/wishlist'),items=await res.json();
+  let container=document.getElementById('wishList');
+  if(!items.length){container.innerHTML='<div class="empty">还没有心愿，点左边添加第一个吧 🎯</div>';return}
+  container.innerHTML=items.map(i=>`
+    <div class="wish-card">
+      <div class="prio-dot prio-${i.priority}"></div>
+      <div class="wish-info">
+        <div class="wish-name">${esc(i.name)}</div>
+        <div class="wish-meta">${i.brand?esc(i.brand)+' ':''}${i.model?esc(i.model)+' ':''}${i.category_name?esc(i.category_name):''}${i.purchase_url?' | <a href="'+esc(i.purchase_url)+'" target="_blank">购买链接</a>':''}</div>
+        <div class="wish-meta" style="margin-top:2px">${i.status==='已购买'?'<span class="status-bought">已购</span>':''}${i.note?' | '+esc(i.note):''}</div>
+      </div>
+      <div class="wish-price">${i.estimated_price?'¥'+Number(i.estimated_price).toLocaleString():'-'}</div>
+      <span class="status-want">${i.priority}</span>
+      <div class="wish-actions">
+        <button class="btn btn-primary btn-sm" onclick="openBuyModal(${i.id},'${esc(i.name)}','${esc(i.brand||'')}','${esc(i.model||'')}',${i.estimated_price||0},${i.category_id||'null'},'${esc(i.category_name||'')}')">购买</button>
+        <button class="btn btn-outline btn-sm" onclick="editWish(${i.id})">改</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteWish(${i.id})">删</button>
+      </div>
+    </div>`).join('');
+}
+async function submitWish(e){
+  e.preventDefault();
+  let id=document.getElementById('wish-id').value;
+  let data={name:document.getElementById('wish-name').value,description:'',brand:document.getElementById('wish-brand').value,model:document.getElementById('wish-model').value,category_id:document.getElementById('wish-category').value||null,estimated_price:document.getElementById('wish-price').value||null,priority:document.getElementById('wish-priority').value,status:document.getElementById('wish-status').value,purchase_url:document.getElementById('wish-url').value,note:document.getElementById('wish-note').value};
+  let method='POST',url='/api/wishlist';
+  if(id){method='PUT';url=`/api/wishlist/${id}`;data.id=parseInt(id)}
+  try{
+    let res=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    let result=await res.json();
+    if(result.success){cancelWishEdit();loadWishlist();showToast(id?'修改成功':'添加成功','success')}
+    else showToast('错误: '+result.error,'error');
+  }catch(err){showToast('网络错误: '+err.message,'error')}
+}
+async function editWish(id){
+  let res=await fetch('/api/wishlist'),items=await res.json();
+  let item=items.find(i=>i.id===id);if(!item)return;
+  document.getElementById('wishFormTitle').textContent='编辑心愿';
+  document.getElementById('wish-id').value=item.id;
+  document.getElementById('wish-name').value=item.name||'';
+  document.getElementById('wish-brand').value=item.brand||'';
+  document.getElementById('wish-model').value=item.model||'';
+  document.getElementById('wish-price').value=item.estimated_price||'';
+  document.getElementById('wish-priority').value=item.priority||'中';
+  document.getElementById('wish-category').value=item.category_id||'';
+  document.getElementById('wish-status').value=item.status||'想要';
+  document.getElementById('wish-url').value=item.purchase_url||'';
+  document.getElementById('wish-note').value=item.note||'';
+  document.querySelector('.cancel-wish-btn').style.display='';
+}
+function cancelWishEdit(){
+  document.getElementById('wishForm').reset();
+  document.getElementById('wish-id').value='';
+  document.getElementById('wishFormTitle').textContent='添加心愿';
+  document.querySelector('.cancel-wish-btn').style.display='none';
+}
+async function deleteWish(id){
+  if(!confirm('确定删除这条心愿?'))return;
+  let res=await fetch(`/api/wishlist/${id}`,{method:'DELETE'}),data=await res.json();
+  if(data.success){loadWishlist();showToast('已删除','success')}else showToast(data.error,'error');
+}
+
+// ==================== 统计 ====================
+async function loadStats(){
+  try{
+    let[ov,sp,dp,dc]=await Promise.all([fetch('/api/stats/overview').then(r=>r.json()),fetch('/api/stats/spending').then(r=>r.json()),fetch('/api/stats/depreciation').then(r=>r.json()),fetch('/api/stats/daily-cost').then(r=>r.json())]);
+    document.getElementById('card-items').textContent=ov.total_items||0;
+    document.getElementById('card-spent').textContent=fmtY(ov.total_spent);
+    // 卖出金额 = 所有 sold_price 之和
+    let totalSold=dc.reduce((s,i)=>s+(i.sold_price||0),0);
+    document.getElementById('card-value').textContent=fmtY(totalSold);
+    // 总日均成本 = 所有物品日均成本之和
+    let totalDailyCost=dc.reduce((s,i)=>s+i.daily_cost,0);
+    document.getElementById('card-depr').textContent='¥'+totalDailyCost.toFixed(2)+'/天';
+    updatePie(sp.by_category);updateBar(sp.monthly);updateUsage(dp);updateDepr(dp);updateDaily(dc);
+  }catch(e){console.error(e)}
+}
+function fmtY(v){return'¥'+(Number(v)||0).toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function updatePie(d){
+  if(!d||!d.length){charts.pie.clear();charts.pie.setOption({title:{text:'暂无数据',left:'center',top:'center',textStyle:{color:'#ccc',fontSize:14}}});return}
+  charts.pie.setOption({tooltip:{trigger:'item',formatter:'{b}: ¥{c} ({d}%)'},series:[{type:'pie',radius:['45%','75%'],center:['50%','55%'],label:{fontSize:11},data:d.map(d=>({name:d.category,value:Math.round(d.amount)}))}]});
+}
+function updateBar(d){
+  if(!d||!d.length){charts.bar.clear();charts.bar.setOption({title:{text:'暂无数据',left:'center',top:'center',textStyle:{color:'#ccc',fontSize:14}}});return}
+  charts.bar.setOption({tooltip:{trigger:'axis'},xAxis:{type:'category',data:d.map(d=>d.month),axisLabel:{rotate:30,fontSize:10}},yAxis:{type:'value',axisLabel:{formatter:v=>'¥'+v}},series:[{type:'bar',data:d.map(d=>Math.round(d.amount)),itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#1a1a2e'},{offset:1,color:'#4a6fa5'}])},barMaxWidth:30}]});
+}
+let usageGroups={},usageDepData=[],dailyCostGroups={};
+function updateUsage(d){
+  usageDepData=d;
+  if(!d||!d.length){charts.usage.clear();charts.usage.setOption({title:{text:'暂无数据',left:'center',top:'center',textStyle:{color:'#ccc',fontSize:14}}});return}
+  let catMap={};
+  function buildCatMap(nodes,parentName){nodes.forEach(n=>{if(!n.parent_id)parentName=n.name;catMap[n.id]=parentName;if(n.children)buildCatMap(n.children,parentName)})}
+  buildCatMap(allCategories,'');
+  usageGroups={};
+  d.forEach(i=>{let root=catMap[i.category_id]||'未分类';if(!usageGroups[root])usageGroups[root]=[];usageGroups[root].push(i)});
+  let cats=Object.entries(usageGroups).sort((a,b)=>b[1].length-a[1].length);
+  let catNames=cats.map(c=>c[0]),avgYears=cats.map(c=>Math.round(c[1].reduce((s,i)=>s+i.years_used,0)/c[1].length*10)/10);
+  charts.usage.setOption({tooltip:{trigger:'axis',formatter:p=>`<strong>${p[0].name}</strong><br/>平均使用: ${p[0].value} 年<br/>${usageGroups[p[0].name].length} 件物品<br/><small>点击查看详情</small>`},grid:{left:'3%',right:'8%',top:'3%',bottom:'3%',containLabel:true},xAxis:{type:'value',name:'年',axisLabel:{fontSize:10}},yAxis:{type:'category',data:catNames,axisLabel:{fontSize:10}},series:[{type:'bar',data:avgYears,barMaxWidth:20,itemStyle:{color:p=>['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6','#1abc9c','#34495e'][p.dataIndex%8]},label:{show:true,position:'right',formatter:'{c}年',fontSize:10},emphasis:{itemStyle:{color:'#1a1a2e'}}}]});
+  charts.usage.off('click');charts.usage.on('click',function(params){if(params.name&&usageGroups[params.name])showUsageDetail(params.name,usageGroups[params.name])});
+}
+function showUsageDetail(catName,items){
+  document.getElementById('usageTitle').textContent=catName+' - 使用年限详情';
+  items.sort((a,b)=>b.years_used-a.years_used);
+  // 先显示弹窗，让容器有实际尺寸
+  document.getElementById('usageModal').style.display='flex';
+  // 动态高度
+  let chartDom=document.getElementById('ch-usage-detail');
+  chartDom.style.height=Math.max(160,items.length*40)+'px';
+  // 销毁旧实例重新创建，避免尺寸缓存问题
+  if(window.chartUsageDetail)window.chartUsageDetail.dispose();
+  window.chartUsageDetail=echarts.init(chartDom);
+  // 等一帧确保布局完成再渲染图表
+  setTimeout(()=>{
+    let names=items.map(i=>i.name.length>20?i.name.slice(0,20)+'..':i.name);
+    let years=items.map(i=>i.years_used);
+    window.chartUsageDetail.setOption({
+      tooltip:{trigger:'axis',formatter:p=>`<strong>${p[0].name}</strong><br/>已使用: ${p[0].value} 年<br/>购买价: ¥${items[p[0].dataIndex].purchase_price.toLocaleString()}<br/>购买日: ${items[p[0].dataIndex].purchase_date||'-'}`},
+      grid:{containLabel:true,left:10,right:10,top:10,bottom:10},
+      xAxis:{type:'value',axisLabel:{fontSize:11,formatter:'{value}年'}},
+      yAxis:{type:'category',data:names,axisLabel:{fontSize:11}},
+      series:[{type:'bar',data:years.map(v=>v),label:{show:true,position:'right',formatter:'{c}年',fontSize:11}}]
+    });
+    window.chartUsageDetail.resize();
+  },100);
+  // 明细表格
+  let html=`<table class="cat-table" style="font-size:12px"><thead><tr><th>物品</th><th>购买日期</th><th>已用年数</th><th>购买价</th></tr></thead><tbody>`;
+  items.forEach(i=>{html+=`<tr><td><strong>${esc(i.name)}</strong>${i.brand?'<span style="font-size:10px;color:#999"> '+esc(i.brand)+'</span>':''}</td><td>${i.purchase_date||'-'}</td><td>${i.years_used}年</td><td>¥${Number(i.purchase_price).toLocaleString()}</td></tr>`});
+  html+=`</tbody></table>`;
+  document.getElementById('usageDetail').innerHTML=html;
+}
+function closeUsageModal(){document.getElementById('usageModal').style.display='none'}
+// ========== 购买心愿 ==========
+let buyWishData=null;
+function openBuyModal(id,name,brand,model,price,categoryId,categoryName){
+  buyWishData={id,name,brand,model,price,categoryId,categoryName};
+  document.getElementById('buyTitle').textContent='购买: '+name;
+  document.getElementById('buyInfo').innerHTML=`${brand?brand+' ':''}${model?model+' ':''}| ${categoryName||'未分类'} | 预估 ¥${Number(price).toLocaleString()}`;
+  let d=new Date();let todayStr=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  document.getElementById('buyDate').value=todayStr;
+  document.getElementById('buyPrice').value=price||'';
+  document.getElementById('buyModal').style.display='flex';
+}
+function closeBuyModal(){document.getElementById('buyModal').style.display='none';buyWishData=null}
+async function confirmBuy(){
+  let d=buyWishData;if(!d)return;
+  let date=document.getElementById('buyDate').value;
+  let price=parseFloat(document.getElementById('buyPrice').value)||d.price||0;
+  if(!date){showToast('请选择购买日期','error');return}
+  let body=JSON.stringify({
+    name:d.name, brand:d.brand, model:d.model, purchase_date:date,
+    purchase_price:price, category_id:d.categoryId, status:'在用', item_condition:'良好'
+  });
+  try{
+    let res=await fetch('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body});
+    let result=await res.json();
+    if(result.success){
+      // 更新心愿单状态为已购买
+      await fetch(`/api/wishlist/${d.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'已购买'})});
+      closeBuyModal();loadWishlist();showToast('已添加到我的物品！','success');
+    }else showToast('错误: '+result.error,'error');
+  }catch(e){showToast('网络错误','error')}
+}
+function updateDepr(d){
+  // 只展示已设置当前估值的物品（有意义的折旧率）
+  let valid=d.filter(i=>i.years_used>0.05&&i.current_value>0&&i.total_depreciation_pct>0&&i.total_depreciation_pct<100);
+  if(!valid.length){charts.scatter.clear();charts.scatter.setOption({title:{text:'暂无有效折旧数据\n请先设置物品的「当前估值」',left:'center',top:'center',textStyle:{color:'#ccc',fontSize:13}}});return}
+  charts.scatter.setOption({tooltip:{trigger:'item',formatter:p=>`<strong>${p.name}</strong><br/>原价: ¥${p.value[2].toLocaleString()}<br/>估值: ¥${p.value[3].toLocaleString()}<br/>使用: ${p.value[0]} 年<br/>年折旧率: ${p.value[1]}%<br/>总折旧率: ${p.value[4]}%`},grid:{left:'10%',right:'8%',top:'10%',bottom:'8%'},xAxis:{type:'value',name:'使用年数',nameTextStyle:{fontSize:11}},yAxis:{type:'value',name:'年折旧率(%)',nameTextStyle:{fontSize:11},axisLabel:{formatter:'{value}%'}},series:[{type:'scatter',symbolSize:da=>Math.max(da[2]/200,10),data:valid.map(i=>({name:i.name,value:[i.years_used,i.annual_depreciation_pct,i.purchase_price,i.current_value,i.total_depreciation_pct],itemStyle:{color:i.total_depreciation_pct>50?'#e74c3c':i.total_depreciation_pct>25?'#e67e22':'#3498db'}})),label:{show:true,formatter:p=>`${p.name.length>6?p.name.slice(0,6)+'..':p.name}\n总折${p.value[4]}%`,fontSize:9,position:'top'}}]});
+}
+function updateDaily(d){
+  if(!d||!d.length){charts.daily.clear();charts.daily.setOption({title:{text:'暂无数据',left:'center',top:'center',textStyle:{color:'#ccc',fontSize:14}}});return}
+  let items=d.filter(i=>i.daily_cost>0);
+  let catMap={};
+  function buildCatMap(nodes,parentName){nodes.forEach(n=>{if(!n.parent_id)parentName=n.name;catMap[n.id]=parentName;if(n.children)buildCatMap(n.children,parentName)})}
+  buildCatMap(allCategories,'');
+  dailyCostGroups={};
+  items.forEach(i=>{let root=catMap[i.category_id]||'未分类';if(!dailyCostGroups[root])dailyCostGroups[root]=[];dailyCostGroups[root].push(i)});
+  let cats=Object.entries(dailyCostGroups).sort((a,b)=>b[1].length-a[1].length);
+  let catNames=cats.map(c=>c[0]),avgCosts=cats.map(c=>Math.round(c[1].reduce((s,i)=>s+i.daily_cost,0)/c[1].length*100)/100);
+  charts.daily.setOption({tooltip:{trigger:'axis',formatter:p=>`<strong>${p[0].name}</strong><br/>平均成本: ¥${p[0].value}/天<br/>${dailyCostGroups[p[0].name].length} 件物品<br/><small>点击查看详情</small>`},grid:{left:'3%',right:'10%',top:'3%',bottom:'3%',containLabel:true},xAxis:{type:'value',name:'元/天',axisLabel:{fontSize:10}},yAxis:{type:'category',data:catNames,axisLabel:{fontSize:10}},series:[{type:'bar',data:avgCosts,barMaxWidth:20,itemStyle:{color:p=>['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6','#1abc9c','#34495e'][p.dataIndex%8]},label:{show:true,position:'right',formatter:'{c}元/天',fontSize:10},emphasis:{itemStyle:{color:'#1a1a2e'}}}]});
+  charts.daily.off('click');charts.daily.on('click',function(params){if(params.name&&dailyCostGroups[params.name])showDailyDetail(params.name,dailyCostGroups[params.name])});
+}
+function showDailyDetail(catName,items){
+  document.getElementById('dailyTitle').textContent=catName+' - 日均成本详情';
+  items.sort((a,b)=>b.daily_cost-a.daily_cost);
+  document.getElementById('dailyModal').style.display='flex';
+  let chartDom=document.getElementById('ch-daily-detail');
+  chartDom.style.height=Math.max(160,items.length*40)+'px';
+  if(window.chartDailyDetail)window.chartDailyDetail.dispose();
+  window.chartDailyDetail=echarts.init(chartDom);
+  setTimeout(()=>{
+    let names=items.map(i=>i.name.length>20?i.name.slice(0,20)+'..':i.name);
+    let costs=items.map(i=>i.daily_cost);
+    window.chartDailyDetail.setOption({
+      tooltip:{trigger:'axis',formatter:p=>`<strong>${p[0].name}</strong><br/>日均成本: ¥${p[0].value}/天<br/>购买价: ¥${items[p[0].dataIndex].purchase_price}<br/>已用: ${items[p[0].dataIndex].days_used} 天`},
+      grid:{containLabel:true,left:10,right:10,top:10,bottom:10},
+      xAxis:{type:'value',axisLabel:{fontSize:11,formatter:'{value}元/天'}},
+      yAxis:{type:'category',data:names,axisLabel:{fontSize:11}},
+      series:[{type:'bar',data:costs.map(v=>v),label:{show:true,position:'right',formatter:'{c}元/天',fontSize:11}}]
+    });
+    window.chartDailyDetail.resize();
+  },100);
+  let html=`<table class="cat-table" style="font-size:12px"><thead><tr><th>物品</th><th>购买日期</th><th>已用天数</th><th>日均成本</th><th>购买价</th></tr></thead><tbody>`;
+  items.forEach(i=>{html+=`<tr><td><strong>${esc(i.name)}</strong>${i.brand?'<span style="font-size:10px;color:#999"> '+esc(i.brand)+'</span>':''}</td><td>${i.purchase_date||'-'}</td><td>${i.days_used}天</td><td>¥${i.daily_cost}/天</td><td>¥${Number(i.purchase_price).toLocaleString()}</td></tr>`});
+  html+=`</tbody></table>`;
+  document.getElementById('dailyDetail').innerHTML=html;
+}
+function closeDailyModal(){document.getElementById('dailyModal').style.display='none'}
+
+// ==================== 工具 ====================
+// 在位置树中查找节点路径（返回从根到自身的 ID 数组）
+function findLocPath(locId,tree){for(let n of tree){if(n.id===locId)return[locId];if(n.children&&n.children.length){let p=findLocPath(locId,n.children);if(p)return[n.id,...p]}}return null}
+function esc(s){if(!s)return'';let d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function showToast(msg,type){let t=document.createElement('div');t.className=`toast toast-${type}`;t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}
+</script>
+</body>
+</html>
